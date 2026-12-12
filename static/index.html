@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YT Downloader</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0f172a;
+            color: white;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 550px;
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 18px;
+        }
+
+        h1 {
+            margin-bottom: 12px;
+        }
+
+        p {
+            color: #94a3b8;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #475569;
+            border-radius: 9px;
+            background: #0f172a;
+            color: white;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 9px;
+            background: #2563eb;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        #result {
+            display: none;
+            margin-top: 25px;
+        }
+
+        #thumbnail {
+            width: 100%;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        #title {
+            margin-bottom: 10px;
+        }
+
+        #views {
+            color: #94a3b8;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        #status {
+            margin-top: 18px;
+            color: #93c5fd;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="container">
+
+        <h1>YT Downloader</h1>
+
+        <p>
+            Enter a video URL to explore its available qualities.
+        </p>
+
+        <input
+            type="url"
+            id="videoUrl"
+            placeholder="Paste video URL here..."
+        >
+
+        <button id="infoButton" onclick="getVideoInfo()">
+            Get Video Information
+        </button>
+
+        <div id="status"></div>
+
+        <section id="result">
+
+            <img id="thumbnail" alt="Video thumbnail">
+
+            <h2 id="title"></h2>
+
+            <div id="views"></div>
+
+            <label for="quality">Choose Video Quality</label>
+
+            <select id="quality"></select>
+
+        </section>
+
+    </main>
+
+    <script>
+        async function getVideoInfo() {
+
+            const url = document.getElementById("videoUrl").value;
+            const status = document.getElementById("status");
+            const button = document.getElementById("infoButton");
+            const result = document.getElementById("result");
+
+            if (!url.trim()) {
+                status.textContent = "Please enter a video URL.";
+                return;
+            }
+
+            button.disabled = true;
+            status.textContent = "Getting video information...";
+            result.style.display = "none";
+
+            try {
+
+                const response = await fetch("/api/video-info", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || "Something went wrong.");
+                }
+
+                document.getElementById("thumbnail").src = data.thumbnail;
+                document.getElementById("title").textContent = data.title;
+
+                document.getElementById("views").textContent =
+                    "Views: " + data.views;
+
+                const qualitySelect = document.getElementById("quality");
+
+                qualitySelect.innerHTML = "";
+
+                data.qualities.forEach(item => {
+
+                    const option = document.createElement("option");
+
+                    option.value = item.resolution;
+
+                    option.textContent =
+                        `${item.resolution} - ${item.size_mb} MB`;
+
+                    qualitySelect.appendChild(option);
+
+                });
+
+                result.style.display = "block";
+                status.textContent = "Video information loaded successfully!";
+
+            } catch (error) {
+
+                status.textContent = error.message;
+
+            } finally {
+
+                button.disabled = false;
+
+            }
+        }
+    </script>
+
+</body>
+</html>
